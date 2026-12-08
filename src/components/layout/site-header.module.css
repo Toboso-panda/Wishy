@@ -55,11 +55,31 @@
   gap: 14px;
 }
 
-.divider {
-  width: 1px;
-  height: 28px;
-  background: rgba(255, 255, 255, .25);
+/* The two main sections, as labelled tabs */
+.nav {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+  margin-left: 18px;
 }
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, .86);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .15s ease, color .15s ease;
+}
+.navLink:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.navLink[aria-current="page"] { background: #fdfefc; color: var(--pine); }
+.navLink:focus-visible { outline: 3px solid var(--gold-bright); outline-offset: 2px; }
 
 .snow {
   position: absolute;
@@ -70,13 +90,16 @@
   pointer-events: none;
 }
 
+/* Narrow screens: brand and account on the first row, the two sections below as equal tabs */
 @media (max-width: 760px) {
-  .inner { width: min(100% - 32px, 1080px); }
+  .header { height: auto; }
+  .inner { width: min(100% - 32px, 1080px); min-height: 66px; flex-wrap: wrap; row-gap: 4px; padding: 11px 0 16px; }
+  .nav { order: 3; display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin: 0; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .14); }
+  .navLink { padding: 10px 8px; }
 }
 @media (max-width: 640px) {
   .actions { gap: 10px; }
 }
 @media (max-width: 600px) {
-  .header { height: 66px; }
   .inner { width: min(100% - 28px, 1080px); }
 }

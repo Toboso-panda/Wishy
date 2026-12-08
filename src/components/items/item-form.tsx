@@ -2,33 +2,36 @@
 
 import Link from "next/link";
 import type { Item } from "@prisma/client";
-import { createItem, createListItem, updateItem, updateListItem } from "@/app/actions";
+import { createItem, createListItem, createWish, updateItem, updateListItem, updateWish } from "@/app/actions";
 import { useLocale } from "@/components/i18n/locale-provider";
 
-// Where the gift is being added or edited: someone's display in an event, or one of my lists
-type Place = { kind: "event"; eventId: string; ownerId: string } | { kind: "list"; listId: string; listName: string };
+// Where the gift is being added or edited: someone's display in an event, one of my lists,
+// or just my wishes (not in any list or event yet)
+type Place = { kind: "event"; eventId: string; ownerId: string } | { kind: "list"; listId: string; listName: string } | { kind: "wish" };
 
-export function ItemForm({ place, item, entry, canEditContent = true, myLists = [], error }: {
+export function ItemForm({ place, item, entry, canEditContent = true, savesToWishes = false, error }: {
   place: Place;
   item?: Item;
   /** Event only: this event's state of the gift */
   entry?: { isActive: boolean; isEssential: boolean };
   /** False when the gift is shared and the viewer isn't its owner: only the event options can change */
   canEditContent?: boolean;
-  /** Event only, my own display: also save the new gift in one of my lists */
-  myLists?: { id: string; name: string }[];
+  /** Event only, my own display: the new gift is also kept in my wishes */
+  savesToWishes?: boolean;
   error?: string;
 }) {
   const { t } = useLocale();
   const inEvent = place.kind === "event";
-  const action = inEvent ? (item ? updateItem : createItem) : (item ? updateListItem : createListItem);
-  const backHref = inEvent ? `/events/${place.eventId}/members/${place.ownerId}` : `/lists/${place.listId}`;
+  const action = place.kind === "event" ? (item ? updateItem : createItem) : place.kind === "list" ? (item ? updateListItem : createListItem) : (item ? updateWish : createWish);
+  const backHref = place.kind === "event" ? `/events/${place.eventId}/members/${place.ownerId}` : place.kind === "list" ? `/lists/${place.listId}` : "/lists";
+  const backLabel = place.kind === "event" ? t("Tornar a la llista") : place.kind === "list" ? place.listName : t("Els meus desitjos");
   return <>
-    <Link href={backHref} className="back-link">← {inEvent ? t("Tornar a la llista") : place.listName}</Link>
+    <Link href={backHref} className="back-link">← {backLabel}</Link>
     <form action={action} encType="multipart/form-data" className="card form-card form-stack">
-      {inEvent ? <><input type="hidden" name="eventId" value={place.eventId} /><input type="hidden" name="listOwnerId" value={place.ownerId} /></> : <input type="hidden" name="listId" value={place.listId} />}
+      {place.kind === "event" && <><input type="hidden" name="eventId" value={place.eventId} /><input type="hidden" name="listOwnerId" value={place.ownerId} /></>}
+      {place.kind === "list" && <input type="hidden" name="listId" value={place.listId} />}
       {item && <input type="hidden" name="itemId" value={item.id} />}
-      <div><p className="eyebrow">{inEvent ? t("Llista de regals") : place.listName}</p><h2>{item ? t("Editar regal") : t("Afegir un regal")}</h2><p className="muted small">{t("Comparteix una idea; la resta de detalls són opcionals.")}</p></div>
+      <div><p className="eyebrow">{place.kind === "event" ? t("Llista de regals") : place.kind === "list" ? place.listName : t("Els meus desitjos")}</p><h2>{item ? t("Editar regal") : t("Afegir un regal")}</h2><p className="muted small">{t("Comparteix una idea; la resta de detalls són opcionals.")}</p></div>
       {error && <p className="alert">{t(error)}</p>}
       {item && !canEditContent && <p className="privacy-note">{t("Aquest regal també és a les llistes de la persona o en altres esdeveniments. Només ella en pot canviar el contingut; aquí pots canviar com es mostra en aquest esdeveniment.")}</p>}
       <fieldset className="form-stack plain-fieldset" disabled={!canEditContent}>
@@ -51,9 +54,7 @@ export function ItemForm({ place, item, entry, canEditContent = true, myLists = 
         <label className="check-row"><input type="checkbox" name="isActive" defaultChecked={entry?.isActive ?? true} /> {t("Regal actiu i visible")}</label>
         <label className="check-row"><input type="checkbox" name="isEssential" defaultChecked={entry?.isEssential ?? false} /> ★ {t("Regal imprescindible")}</label>
       </div>}
-      {inEvent && !item && myLists.length > 0 && <div className="field"><label htmlFor="alsoListId">{t("Desar-lo també a una de les meves llistes")} <span className="muted">({t("opcional")})</span></label>
-        <select id="alsoListId" name="alsoListId" defaultValue=""><option value="">{t("No, només en aquest esdeveniment")}</option>{myLists.map((list) => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
-      </div>}
+      {inEvent && !item && savesToWishes && <p className="field-help">{t("El trobaràs també a «Els meus desitjos», per fer-lo servir en altres esdeveniments.")}</p>}
       <div className="form-actions"><button className="button button-primary" type="submit">{item ? t("Desar canvis") : t("Afegir regal")}</button><Link className="button button-outline" href={backHref}>{t("Cancel·lar")}</Link></div>
     </form>
   </>;

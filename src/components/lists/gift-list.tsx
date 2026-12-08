@@ -66,14 +66,14 @@ export async function GiftList({ eventId, memberId, locale, variant, flags }: {
   const addHref = `/events/${eventId}/members/${memberId}/items/new`;
   // My own display: bring gifts from my personal lists
   const importHref = isRecipient && canCreate ? `/events/${eventId}/import` : null;
-  const importLink = importHref && <Link href={importHref} className="button button-outline button-small"><ListPlus size={16} aria-hidden /> {t("Afegir des de les meves llistes")}</Link>;
+  const importLink = importHref && <Link href={importHref} className="button button-outline button-small"><ListPlus size={16} aria-hidden /> {t("Afegir dels meus desitjos")}</Link>;
   return <>
     {variant === "page"
-      ? <div className="list-header"><div><p className="eyebrow">{t("Llista de regals")}</p><h1>{targetMember.user.name}</h1></div>
-          <div className="toolbar">{importLink}{canCreate && <Link href={addHref} className="button button-primary">＋ {t("Afegir regal")}</Link>}</div>
+      ? <div className="list-header"><div><p className="eyebrow">{t("Llista de regals")}</p><h1>{isRecipient ? t("La teva llista") : targetMember.user.name}</h1></div>
+          <div className="toolbar">{canCreate && <Link href={addHref} className="button button-primary">＋ {t("Afegir regal")}</Link>}{importLink}</div>
         </div>
       : <div className="section-heading"><h2>{isRecipient ? t("La teva llista") : `${t("Llista de")} ${targetMember.user.name}`}</h2>
-          <div className="toolbar">{importLink}{canCreate && <Link href={addHref} className="button button-primary button-small">＋ {t("Afegir regal")}</Link>}</div>
+          <div className="toolbar">{canCreate && <Link href={addHref} className="button button-primary button-small">＋ {t("Afegir regal")}</Link>}{importLink}</div>
         </div>}
     {hideReservationDetails ? <p className="privacy-note">{t("L’estat dels regals s’amaga per preservar la sorpresa.")}</p> : <p className="muted small list-progress">{reservedCount}/{activeCount} {t("regals reservats")}</p>}
     {!access.canViewList && <p className="privacy-note">{t("Només veus els regals que has afegit a aquest perfil.")}</p>}
@@ -101,10 +101,10 @@ export async function GiftList({ eventId, memberId, locale, variant, flags }: {
     {items.length ? <div className="item-list">{items.map((entry, index) => {
       // The person on the list must not learn anything about reservations (here or elsewhere)
       const safeEntry = hideReservationDetails ? { ...entry, reservedById: null, reservedAt: null, reservedBy: null, reservationMode: "NONE" as typeof entry.reservationMode, helpersNeeded: null, contributions: [] } : entry;
-      const sharedElsewhere = entry.item._count.listEntries > 0 || entry.item._count.eventEntries > 1;
+      const sharedElsewhere = entry.item._count.listEntries > 0 || entry.item._count.eventEntries > 1 || (!entry.item.isHiddenFromListOwner && !isProfile);
       return <ItemCard key={entry.id} entry={safeEntry} currentUserId={user.id} canEdit={canEdit} canModerateReservations={canModerateReservations} hideReservationDetails={hideReservationDetails}
         reservedElsewhere={!hideReservationDetails && reservedElsewhere.has(entry.itemId)} sharedElsewhere={sharedElsewhere} first={index === 0} last={index === items.length - 1} />;
     })}</div>
-      : <div className="empty-state"><h3>{canCreate ? t("La llista encara és buida") : t("Encara no hi ha regals")}</h3><p className="small">{canCreate ? t("Afegeix una idea o un desig a aquesta llista.") : t("Torna més tard, potser apareixerà alguna idea.")}</p>{canCreate && <div className="toolbar empty-actions">{importHref && <Link className="button button-outline" href={importHref}><ListPlus size={16} aria-hidden /> {t("Afegir des de les meves llistes")}</Link>}<Link className="button button-primary" href={addHref}>{t("Afegir regal")}</Link></div>}</div>}
+      : <div className="empty-state"><h3>{canCreate ? t("La llista encara és buida") : t("Encara no hi ha regals")}</h3><p className="small">{canCreate ? t("Afegeix una idea o un desig a aquesta llista.") : t("Torna més tard, potser apareixerà alguna idea.")}</p>{canCreate && <div className="toolbar empty-actions">{importHref && <Link className="button button-outline" href={importHref}><ListPlus size={16} aria-hidden /> {t("Afegir dels meus desitjos")}</Link>}<Link className="button button-primary" href={addHref}>{t("Afegir regal")}</Link></div>}</div>}
   </>;
 }

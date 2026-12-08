@@ -4,12 +4,15 @@ import { removeImage } from "@/lib/uploads";
 
 type Tx = Prisma.TransactionClient;
 
-// A gift lives while it is in some list or some event. When it is in none, it is deleted
-// with its photo. Returns the photos to delete once the transaction has committed.
+// A person's own wishes (visible to them, not a family profile's) stay in "Tots els teus desitjos"
+// until they delete them there. Other gifts (surprises added by someone else, gifts of family
+// profiles) live while they are in some list or event; when they are in none, they are deleted
+// with their photo. Returns the photos to delete once the transaction has committed.
+export const KEPT_AS_WISH = { isHiddenFromListOwner: false, owner: { isManagedProfile: false } } satisfies Prisma.ItemWhereInput;
 export async function deleteOrphanItems(tx: Tx, itemIds: string[]) {
   if (!itemIds.length) return [];
   const orphans = await tx.item.findMany({
-    where: { id: { in: [...new Set(itemIds)] }, listEntries: { none: {} }, eventEntries: { none: {} } },
+    where: { id: { in: [...new Set(itemIds)] }, listEntries: { none: {} }, eventEntries: { none: {} }, NOT: KEPT_AS_WISH },
     select: { id: true, imagePath: true },
   });
   if (orphans.length) await tx.item.deleteMany({ where: { id: { in: orphans.map((item) => item.id) } } });
@@ -17,7 +20,7 @@ export async function deleteOrphanItems(tx: Tx, itemIds: string[]) {
 }
 
 // Takes gifts out of an event (their reservations and contributions go with them).
-// The gifts themselves stay if they are still in a list or another event.
+// The gifts themselves stay in their owner's wishes (see deleteOrphanItems).
 export async function removeEventEntries(tx: Tx, where: Prisma.EventItemWhereInput) {
   const entries = await tx.eventItem.findMany({ where, select: { id: true, itemId: true } });
   if (!entries.length) return [];

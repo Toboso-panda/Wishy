@@ -413,7 +413,7 @@ async function findEntry(eventId: string, itemId: string) {
   return entry;
 }
 
-// New gift straight into someone's display in an event (optionally also into one of my lists)
+// New gift straight into someone's display in an event (my own gifts also show in my wishes)
 export async function createItem(data: FormData) {
   const eventId = text(data, "eventId");
   const listOwnerId = text(data, "listOwnerId");
@@ -655,7 +655,7 @@ export async function deleteList(data: FormData) {
   });
   await removeImages(images);
   revalidatePath("/lists");
-  redirect("/lists?deleted=1");
+  redirect("/lists?view=lists&deleted=1");
 }
 
 export async function createListItem(data: FormData) {
@@ -717,6 +717,41 @@ export async function moveListItem(data: FormData) {
 }
 
 // Adds gifts I already have (from my other lists) to this list, without copying them
+// "Tots els teus desitjos": every gift I own, whether or not it is in a list or event
+const WISHES = "/lists";
+async function requireOwnWish(itemId: string) {
+  const user = await requireUser();
+  const item = await prisma.item.findFirst({ where: { id: itemId, ownerId: user.id, isHiddenFromListOwner: false } });
+  if (!item) fail(WISHES, "No s’ha trobat el regal.");
+  return { user, item: item! };
+}
+
+export async function createWish(data: FormData) {
+  const user = await requireUser();
+  const { fields, imagePath } = await readGift(data, `${WISHES}/wishes/new`);
+  await prisma.item.create({ data: { ...fields, imagePath: imagePath ?? null, ownerId: user.id, createdBy: user.id } });
+  revalidatePath(WISHES);
+  redirect(`${WISHES}?saved=1`);
+}
+
+export async function updateWish(data: FormData) {
+  const { item } = await requireOwnWish(text(data, "itemId"));
+  const { fields, imagePath } = await readGift(data, `${WISHES}/wishes/${item.id}/edit`);
+  await prisma.item.update({ where: { id: item.id }, data: { ...fields, ...(imagePath ? { imagePath } : {}) } });
+  if (imagePath) await removeImages([item.imagePath]);
+  revalidatePath(WISHES);
+  redirect(`${WISHES}?saved=1`);
+}
+
+// Deletes the gift everywhere: from every list and event, with its reservations
+export async function deleteWish(data: FormData) {
+  const { item } = await requireOwnWish(text(data, "itemId"));
+  await prisma.item.delete({ where: { id: item.id } });
+  await removeImages([item.imagePath]);
+  revalidatePath(WISHES);
+  redirect(`${WISHES}?removed=1`);
+}
+
 export async function addGiftsToList(data: FormData) {
   const listId = text(data, "listId");
   const { user, list } = await requireOwnList(listId);

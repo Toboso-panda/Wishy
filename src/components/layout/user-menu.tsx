@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ChevronDown, ListChecks, LogOut } from "lucide-react";
+import { ChevronDown, Languages, LogOut } from "lucide-react";
 import { logout } from "@/app/actions";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useLocale } from "@/components/i18n/locale-provider";
 import styles from "./user-menu.module.css";
 
-// Avatar button with a small menu: who is signed in, my lists and the option to sign out.
+// Avatar button with a small menu: who is signed in, the language and the option to sign out.
 export function UserMenu({ name }: { name: string }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
@@ -32,7 +32,10 @@ export function UserMenu({ name }: { name: string }) {
       </button>
       {open && <div className={styles.menu} role="menu">
         <p className={styles.signedIn}>{t("Has iniciat sessió com a")}<br /><strong>{name}</strong></p>
-        <Link className={styles.item} href="/lists" role="menuitem" onClick={() => setOpen(false)}><ListChecks size={17} aria-hidden /> {t("Les meves llistes")}</Link>
+        <div className={styles.language}>
+          <span className={styles.languageLabel}><Languages size={17} aria-hidden /> {t("Idioma")}</span>
+          <LanguageSwitcher tone="light" />
+        </div>
         <form action={logout}>
           <button className={styles.item} type="submit" role="menuitem"><LogOut size={17} aria-hidden /> {t("Tancar sessió")}</button>
         </form>

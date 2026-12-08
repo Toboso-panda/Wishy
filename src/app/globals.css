@@ -105,3 +105,65 @@ h3 { font-size:16px; margin-bottom:7px; }
   .item-content { font-size:15px; }
 }
 
+
+/* Home: your events first (each with its own "add gift"), then smaller links to wishes and creating an event.
+   Season colours for these live in the theme file. */
+.home-events { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.home-event { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:22px; }
+.home-event-title { font-family:var(--font-heading); font-size:24px; font-weight:500; line-height:1.15; letter-spacing:-.02em; color:inherit; }
+.home-event-title:focus-visible { outline:3px solid var(--gold-bright, #eecf83); outline-offset:3px; border-radius:4px; }
+.home-event-actions { display:flex; flex-wrap:wrap; gap:10px; width:100%; margin-top:auto; padding-top:14px; }
+.home-event-actions .button { flex:1 1 140px; white-space:nowrap; }
+.home-steps .button { margin-top:22px; }
+.home-more { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; margin-top:34px; }
+.home-more-link { display:flex; align-items:center; gap:14px; min-height:84px; padding:16px 18px; color:inherit; transition:border-color .15s ease; }
+.home-more-link:focus-visible { outline:3px solid var(--gold-bright, #eecf83); outline-offset:3px; }
+.home-more-icon { display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:14px; }
+.home-more-text { display:grid; gap:2px; min-width:0; }
+.home-more-text strong { font-size:17px; }
+.home-more-text span { color:var(--muted); font-size:14px; line-height:1.45; }
+.home-more-go { flex:none; margin-left:auto; color:var(--muted); }
+@media (max-width:600px) {
+  .home-events { grid-template-columns:1fr; }
+  .home-event { padding:20px; }
+}
+
+/* Wishes page: two tabs (all wishes / wish lists) */
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; width:min(100%,460px); margin:22px 0 20px; padding:4px; border-radius:999px; background:var(--green-pale); }
+.tab { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:10px 14px; border-radius:999px; color:var(--muted); font-size:15px; font-weight:700; }
+.tab:hover { color:var(--ink); }
+.tab[aria-current="page"] { background:var(--card); color:var(--ink); box-shadow:0 2px 7px rgba(23,54,38,.14); }
+.tab:focus-visible { outline:3px solid var(--gold-bright, #eecf83); outline-offset:2px; }
+.tab-count { min-width:24px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,.06); font-size:13px; }
+.tab-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-bottom:14px; }
+.tab-toolbar p, .tab-intro { margin:0; }
+.tab-intro { margin-bottom:14px; max-width:620px; }
+
+/* One gift in "Tots els desitjos": thumbnail, name, where it is, actions */
+.wish-list { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
+.wish-row { display:flex; gap:16px; align-items:flex-start; padding:16px; }
+.wish-thumb { flex:none; width:72px; height:72px; border-radius:14px; object-fit:cover; background:#efeee8; }
+.wish-thumb.placeholder { display:grid; place-items:center; color:var(--muted); font-family:var(--font-heading); font-size:28px; }
+.wish-body { display:grid; gap:10px; min-width:0; flex:1; }
+.wish-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.wish-name { margin:0; font-family:var(--font-heading); font-size:21px; font-weight:500; line-height:1.2; overflow-wrap:anywhere; }
+.wish-price { flex:none; color:var(--muted); font-weight:700; }
+.wish-places { display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none; }
+.wish-place { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:5px 11px; border-radius:999px; font-size:14px; font-weight:700; }
+.wish-place.none { color:var(--muted); font-weight:600; background:transparent; padding-left:0; }
+.wish-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px; }
+.wish-add { flex-basis:auto; }
+.wish-add[open] { flex-basis:100%; }
+.wish-add > summary { list-style:none; cursor:pointer; width:fit-content; }
+.wish-add > summary::-webkit-details-marker { display:none; }
+.wish-add[open] > summary { margin-bottom:10px; }
+.wish-add-panel { display:grid; gap:12px; padding:14px; border:1px solid var(--line); border-radius:14px; }
+.wish-add-form { display:grid; gap:7px; }
+.wish-add-form label { font-size:14px; font-weight:700; }
+.wish-add-form select { flex:1 1 180px; min-height:46px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; font:inherit; }
+@media (max-width:600px) {
+  .wish-row { padding:14px; gap:12px; }
+  .wish-thumb { width:56px; height:56px; }
+  .wish-name { font-size:19px; }
+}
+.wish-add-form .inline-form { margin-top:0; }
