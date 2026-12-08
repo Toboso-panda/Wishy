@@ -22,8 +22,8 @@ export default async function MyList({ params, searchParams }: { params: Promise
     myDisplayEvents(user.id),
   ]);
   return <>
-    <Link href="/lists" className="back-link">← {t("Les meves llistes")}</Link>
-    <div className="list-header"><div><p className="eyebrow">{t("La meva llista")}</p><h1>{list.name}</h1></div>
+    <Link href="/lists?view=lists" className="back-link">← {t("Llistes de desitjos")}</Link>
+    <div className="list-header"><div><p className="eyebrow">{t("Llista de desitjos")}</p><h1>{list.name}</h1></div>
       <div className="toolbar">
         <Link href={`/lists/${list.id}/add`} className="button button-outline button-small"><CopyPlus size={16} aria-hidden /> {t("Afegir d’altres llistes")}</Link>
         <Link href={`/lists/${list.id}/items/new`} className="button button-primary">＋ {t("Afegir regal")}</Link>

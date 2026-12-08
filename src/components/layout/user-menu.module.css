@@ -79,6 +79,13 @@
   .trigger { padding-right: 8px; }
 }
 
-/* "Les meves llistes" link (the logout button keeps the red style) */
-.item[href] { color: var(--pine); text-decoration: none; }
-.item[href]:hover { background: #e3efe5; }
+/* Language row: label on the left, CA / ES on the right */
+.language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 6px 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.languageLabel { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 15px; font-weight: 700; }

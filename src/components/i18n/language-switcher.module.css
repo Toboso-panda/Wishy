@@ -24,3 +24,9 @@
   color: var(--pine);
 }
 .active:hover { color: var(--pine); }
+
+/* On a white surface (account menu): bigger targets, pine for the chosen language */
+.light { border-color: var(--line); background: #f3f7f2; }
+.light .option { min-height: 40px; padding: 6px 16px; color: var(--muted); font-size: 14px; }
+.light .option:hover { color: var(--ink); }
+.light .active, .light .active:hover { background: var(--pine); color: #fff; }

@@ -87,7 +87,7 @@ export function ItemCard({ entry, currentUserId, canEdit, canModerateReservation
   </>;
 
   const removeQuestion = sharedElsewhere
-    ? t("Vols treure aquest regal d’aquest esdeveniment? Continuarà a les llistes i altres esdeveniments on és.")
+    ? (item.ownerId === currentUserId ? t("Vols treure aquest regal d’aquest esdeveniment? Continuarà als teus desitjos.") : t("Vols treure aquest regal d’aquest esdeveniment? Continuarà als desitjos de la persona i als altres esdeveniments on és."))
     : t("Vols esborrar aquest regal? Aquesta acció no es pot desfer.");
 
   return <GiftCardShell gift={item} tags={tags} dimmed={!entry.isActive} className={blockedElsewhere ? "reserved-elsewhere" : ""}>

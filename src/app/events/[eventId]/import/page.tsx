@@ -20,20 +20,20 @@ export default async function ImportToEvent({ params, searchParams }: { params: 
   const myLists = await prisma.wishList.findMany({ where: { ownerId: user.id }, orderBy: { createdAt: "asc" }, include: { _count: { select: { items: true } } } });
   const chosenIds = new Set(Array.isArray(lists) ? lists : lists ? [lists] : []);
   const chosen = myLists.filter((list) => chosenIds.has(list.id));
-  const heading = <div><p className="eyebrow">{event.name}</p><h2>{t("Afegir des de les meves llistes")}</h2></div>;
+  const heading = <div><p className="eyebrow">{event.name}</p><h2>{t("Afegir dels meus desitjos")}</h2></div>;
 
   if (!chosen.length) return <>{back}
     <form method="get" className="card form-card form-stack">
       {heading}
-      <p className="muted small">{t("Tria una o més llistes. Al pas següent podràs treure els regals que no vulguis.")}</p>
+      <p className="muted small">{t("Tria una o més llistes de desitjos. Al pas següent podràs treure els regals que no vulguis.")}</p>
       {error && <p className="alert">{t(error)}</p>}
       {myLists.length ? <>
         <ul className="picker-list">{myLists.map((list) => <li key={list.id}><label className="picker-row">
           <input type="checkbox" name="lists" value={list.id} />
           <span className="picker-text"><strong>{list.name}</strong><span className="muted small">{list._count.items} {list._count.items === 1 ? t("regal") : t("regals")}</span></span>
         </label></li>)}</ul>
-        <div className="form-actions"><button className="button button-primary" type="submit">{t("Continuar")} →</button><Link className="button button-outline" href="/lists">{t("Les meves llistes")}</Link></div>
-      </> : <div className="empty-state"><h3>{t("Encara no tens cap llista")}</h3><p className="small">{t("Crea-la a «Les meves llistes» i torna aquí.")}</p><Link className="button button-primary" href="/lists">{t("Les meves llistes")}</Link></div>}
+        <div className="form-actions"><button className="button button-primary" type="submit">{t("Continuar")} →</button><Link className="button button-outline" href="/lists">{t("Els meus desitjos")}</Link></div>
+      </> : <div className="empty-state"><h3>{t("Encara no tens cap llista de desitjos")}</h3><p className="small">{t("Crea-la a «Els meus desitjos» i torna aquí.")}</p><Link className="button button-primary" href="/lists">{t("Els meus desitjos")}</Link></div>}
     </form>
   </>;
 

@@ -5,3 +5,4 @@ out
 uploads/*
 !uploads/.gitkeep
 *.tsbuildinfo
+.impeccable/
