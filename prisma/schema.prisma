@@ -48,6 +48,21 @@ model User {
   contributions       ItemContribution[]
   responsibleProfiles ProfileResponsibility[] @relation("ProfileResponsible")
   responsibilities    ProfileResponsibility[] @relation("ResponsibleProfile")
+  passwordResets      PasswordReset[]
+}
+
+// "He oblidat la contrasenya": a one-time link sent by email. Only the hash of the token is
+// stored, so the database alone can't be used to reset anyone's password.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Event {

@@ -15,10 +15,10 @@ import type { Locale } from "@/lib/i18n/shared";
 // directly on the event page ("embedded").
 export async function GiftList({ eventId, memberId, locale, variant, flags }: {
   eventId: string; memberId: string; locale: Locale; variant: "page" | "embedded";
-  flags: { error?: string; saved?: string; cleared?: string; added?: string };
+  flags: { error?: string; saved?: string; cleared?: string; added?: string; copied?: string };
 }) {
   const t = (s: string) => translate(locale, s);
-  const { error, saved, cleared, added } = flags;
+  const { error, saved, cleared, added, copied } = flags;
   const [access, targetMember] = await Promise.all([
     listAccess(eventId, memberId),
     prisma.eventMember.findUnique({ where: { eventId_userId: { eventId, userId: memberId } }, include: { user: true } }),
@@ -82,6 +82,7 @@ export async function GiftList({ eventId, memberId, locale, variant, flags }: {
     {error && <p className="alert">{t(error)}</p>}
     {saved && <p className="success-note">{t("Els canvis s’han desat.")}</p>}
     {cleared && <p className="success-note">{t("S’ha buidat la llista.")}</p>}
+    {copied && <p className="success-note">{t("«{name}» ja és als teus desitjos.").replace("{name}", copied)} <Link href="/lists">{t("Veure’l")} →</Link></p>}
     {added !== undefined && <p className="success-note">{added === "0" ? t("Aquests regals ja eren a l’esdeveniment.") : t("S’han afegit {count} regals.").replace("{count}", added)}</p>}
     {(canRename || canClear || canRemove) && <details className="profile-create-details list-manage">
       <summary>{isProfile ? t("Gestionar el perfil") : t("Gestionar la llista")}</summary>
@@ -100,11 +101,25 @@ export async function GiftList({ eventId, memberId, locale, variant, flags }: {
     </details>}
     {items.length ? <div className="item-list">{items.map((entry, index) => {
       // The person on the list must not learn anything about reservations (here or elsewhere)
-      const safeEntry = hideReservationDetails ? { ...entry, reservedById: null, reservedAt: null, reservedBy: null, reservationMode: "NONE" as typeof entry.reservationMode, helpersNeeded: null, contributions: [] } : entry;
+      const safeEntry = hideReservationDetails ? { ...entry, reservedById: null, reservedAt: null, reservedBy: null, reservationMode: "NONE" as typeof entry.reservationMode, helpersNeeded: null, contributions: [] } : anonymousReservation(entry, user.id);
       const sharedElsewhere = entry.item._count.listEntries > 0 || entry.item._count.eventEntries > 1 || (!entry.item.isHiddenFromListOwner && !isProfile);
       return <ItemCard key={entry.id} entry={safeEntry} currentUserId={user.id} canEdit={canEdit} canModerateReservations={canModerateReservations} hideReservationDetails={hideReservationDetails}
         reservedElsewhere={!hideReservationDetails && reservedElsewhere.has(entry.itemId)} sharedElsewhere={sharedElsewhere} first={index === 0} last={index === items.length - 1} />;
     })}</div>
       : <div className="empty-state"><h3>{canCreate ? t("La llista encara és buida") : t("Encara no hi ha regals")}</h3><p className="small">{canCreate ? t("Afegeix una idea o un desig a aquesta llista.") : t("Torna més tard, potser apareixerà alguna idea.")}</p>{canCreate && <div className="toolbar empty-actions">{importHref && <Link className="button button-outline" href={importHref}><ListPlus size={16} aria-hidden /> {t("Afegir dels meus desitjos")}</Link>}<Link className="button button-primary" href={addHref}>{t("Afegir regal")}</Link></div>}</div>}
   </>;
+}
+
+// Nobody learns who reserved what. Only the people taking part in a gift (whoever reserved it
+// and those who joined a group gift) see each other, so they can coordinate. Everyone else
+// gets the state and the number of people, without names, ids or notes.
+const SOMEONE = "someone";
+function anonymousReservation<T extends { reservedById: string | null; reservedBy: { id: string; name: string } | null; contributions: { id: string; userId: string; note: string | null; user: { id: string; name: string } }[] }>(entry: T, viewerId: string): T {
+  if (!entry.reservedById) return entry;
+  const takesPart = entry.reservedById === viewerId || entry.contributions.some((contribution) => contribution.userId === viewerId);
+  if (takesPart) return entry;
+  return {
+    ...entry, reservedById: SOMEONE, reservedBy: null,
+    contributions: entry.contributions.map((contribution) => ({ ...contribution, userId: SOMEONE, note: null, user: { id: SOMEONE, name: "" } })),
+  };
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const types: Record<string, { extension: string; acceptedExtensions: string[]; signature: (b: Buffer) => boolean }> = {
@@ -27,6 +27,17 @@ export async function saveImage(file: FormDataEntryValue | null) {
   await mkdir(uploadDirectory(), { recursive: true });
   await writeFile(path.join(uploadDirectory(), filename), bytes, { flag: "wx" });
   return `/uploads/${filename}`;
+}
+
+// A copy of an uploaded image under a new name, so each gift can delete its own photo.
+// If the original is missing, the copy simply has no photo.
+export async function copyImage(imagePath?: string | null) {
+  if (!imagePath) return null;
+  const filename = path.basename(imagePath);
+  if (filename !== imagePath.replace(/^\/uploads\//, "")) return null;
+  const copy = `${randomUUID()}${path.extname(filename).toLowerCase()}`;
+  try { await copyFile(path.join(uploadDirectory(), filename), path.join(uploadDirectory(), copy)); } catch { return null; }
+  return `/uploads/${copy}`;
 }
 
 export async function removeImage(imagePath?: string | null) {
