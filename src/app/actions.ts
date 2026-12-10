@@ -8,8 +8,9 @@ import { prisma } from "@/lib/db";
 import { clearSession, createSession, currentUser } from "@/lib/session";
 import { canCreateManagedProfile, isManager, listAccess, requireItemEditor, requireMembership, requireOwnList, requireUser } from "@/lib/permissions";
 import { hashPassword, verifyPassword } from "@/lib/password";
-import { saveImage } from "@/lib/uploads";
+import { copyImage, saveImage } from "@/lib/uploads";
 import { deleteAllItemsOf, deleteOrphanItems, removeEventEntries, removeImages } from "@/lib/gifts";
+import { managesProfile, mergeProfileInto } from "@/lib/profiles";
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 const optional = (value: string) => value || null;
@@ -249,11 +250,39 @@ export async function claimManagedProfile(data: FormData) {
   try {
     await prisma.user.update({ where: { id: profile.id }, data: { email, passwordHash: await hashPassword(password), isManagedProfile: false, profileClaimToken: null } });
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") fail(formPath, "Ja existeix un compte amb aquest correu.");
+    // The person already has Wishy: offer to sign in and join the profile to that account
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") redirect(`${formPath}?mode=login&email=${encodeURIComponent(email)}&error=${encodeURIComponent("Aquest correu ja té un compte de Wishy. Entra-hi amb la teva contrasenya i ajuntarem el perfil al teu compte.")}`);
     throw error;
   }
   await createSession(profile.id);
   redirect(profile.memberships[0] ? eventPath(profile.memberships[0].eventId) : "/");
+}
+
+// The person of a family profile already has an account: the profile joins it.
+// Either signing in on the profile page, or with the session already open.
+export async function claimProfileIntoAccount(data: FormData) {
+  const token = text(data, "token");
+  const formPath = `/claim/${encodeURIComponent(token)}`;
+  const profile = await prisma.user.findUnique({ where: { profileClaimToken: token }, include: { memberships: { select: { eventId: true } } } });
+  if (!profile || !profile.isManagedProfile) redirect(`${formPath}?error=${encodeURIComponent("Aquest enllaç de perfil no és vàlid o ja s’ha utilitzat.")}`);
+  let account = await currentUser();
+  if (data.get("email") !== null) {
+    const email = text(data, "email").toLowerCase();
+    const loginPath = `${formPath}?mode=login&email=${encodeURIComponent(email)}`;
+    const found = await prisma.user.findUnique({ where: { email } });
+    if (!found?.passwordHash || !(await verifyPassword(String(data.get("password") ?? ""), found.passwordHash))) redirect(`${loginPath}&error=${encodeURIComponent("El correu o la contrasenya no són correctes.")}`);
+    account = found;
+  }
+  if (!account || account.isManagedProfile || account.id === profile.id) redirect(`${formPath}?mode=login`);
+  const target = account;
+  const firstEvent = profile.memberships[0]?.eventId;
+  await prisma.$transaction(async (tx) => {
+    if (await managesProfile(tx, profile.id, target.id)) fail(formPath, "Aquest enllaç és per a la persona del perfil. Tu el gestiones, així que no el pots ajuntar al teu compte.");
+    await mergeProfileInto(tx, profile.id, target.id);
+  });
+  await createSession(target.id);
+  revalidatePath("/");
+  redirect(firstEvent ? `${eventPath(firstEvent)}?joined=1` : "/");
 }
 
 async function removeMemberFromEvent(eventId: string, userId: string) {
@@ -510,6 +539,28 @@ function groupMode(data: FormData, target: string): { reservationMode: Reservati
   const helpersNeeded = Number(input);
   if (!Number.isInteger(helpersNeeded) || helpersNeeded < 1 || helpersNeeded > 99) fail(target, "Indica quantes persones més necessites, entre 1 i 99.");
   return { reservationMode: "HELP", helpersNeeded };
+}
+
+// "Jo també el vull": a copy of someone else's gift, as a new wish of mine. The copy is
+// independent (its own photo, no reservations) and the other person isn't told.
+export async function copyGiftToMyWishes(data: FormData) {
+  const eventId = text(data, "eventId");
+  const itemId = text(data, "itemId");
+  const entry = await findEntry(eventId, itemId);
+  const { item } = entry;
+  const access = await listAccess(eventId, item.ownerId);
+  const target = listPath(eventId, item.ownerId);
+  if (item.ownerId === access.user.id) fail(target, "Aquest regal ja és teu.");
+  // Only what this person can see on that list
+  const visible = access.canViewList || (item.createdBy === access.user.id && item.isHiddenFromListOwner);
+  if (!visible || (!entry.isActive && !access.canEditAll)) fail(target, "No s’ha trobat el regal.");
+  const imagePath = await copyImage(item.imagePath);
+  const copy = await prisma.item.create({ data: {
+    ownerId: access.user.id, createdBy: access.user.id, isHiddenFromListOwner: false, imagePath,
+    name: item.name, description: item.description, url: item.url, price: item.price, priority: item.priority, category: item.category, notes: item.notes,
+  } });
+  revalidatePath("/lists");
+  redirect(`${target}?copied=${encodeURIComponent(copy.name)}`);
 }
 
 export async function reserveItem(data: FormData) {

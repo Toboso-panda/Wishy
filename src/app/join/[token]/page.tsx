@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth/auth-panel";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/session";
+import { mailConfigured } from "@/lib/mail";
 import { getLocale } from "@/lib/i18n";
 import { translate } from "@/lib/i18n/dictionary";
 
@@ -20,6 +21,6 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   }
   return <div className="join-layout">
     <section className="join-copy"><p className="eyebrow">{t("Una invitació familiar")}</p><h1>{event.name}</h1><p className="lead">{event.description || t("Uneix-te per veure les idees de regal i participar en la celebració.")}</p><Link href="/" className="back-link">← {t("Tornar a l’inici")}</Link></section>
-    <AuthPanel error={error} initialMode={mode === "login" ? "login" : "register"} inviteToken={token} inviteName={event.name} />
+    <AuthPanel error={error} initialMode={mode === "login" ? "login" : "register"} inviteToken={token} inviteName={event.name} canResetPassword={mailConfigured()} />
   </div>;
 }

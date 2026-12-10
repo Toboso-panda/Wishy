@@ -2,19 +2,20 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, CalendarPlus, Gift, Plus, Users } from "lucide-react";
 import { AuthPanel } from "@/components/auth/auth-panel";
 import { NoticeDialog } from "@/components/ui/notice-dialog";
+import { mailConfigured } from "@/lib/mail";
 import { prisma } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { getLocale } from "@/lib/i18n";
 import { translate } from "@/lib/i18n/dictionary";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; mode?: string; deleted?: string }> }) {
-  const { error, mode, deleted } = await searchParams;
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; mode?: string; deleted?: string; passwordChanged?: string }> }) {
+  const { error, mode, deleted, passwordChanged } = await searchParams;
   const user = await currentUser();
   const locale = await getLocale();
   const t = (s: string) => translate(locale, s);
   if (!user) return <div className="welcome-layout">
     <section className="welcome-copy"><p className="eyebrow">{t("Una manera senzilla d’organitzar els regals")}</p><h1>{t("Regals pensats")}<br />{t("amb estima")} <span aria-hidden>🎄</span></h1><p className="lead">{t("Llistes familiars per a Reis, aniversaris i tots aquells moments que val la pena celebrar.")}</p><div className="welcome-note"><span aria-hidden>❄</span><span>{t("Compartiu idees. Eviteu regals repetits. Gaudiu de la sorpresa.")}</span></div></section>
-    <AuthPanel error={error} initialMode={mode === "login" ? "login" : "register"} />
+    <AuthPanel error={error} initialMode={mode === "login" ? "login" : "register"} canResetPassword={mailConfigured()} />
   </div>;
 
   const [events, giftCount, myEntries] = await Promise.all([
@@ -31,6 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const yourGifts = (count: number) => count === 0 ? t("La teva llista encara és buida") : count === 1 ? t("La teva llista: 1 regal") : t("La teva llista: {count} regals").replace("{count}", String(count));
   return <>
     <section className="home-greeting"><h1>{t("Hola")}, {user.name} <span aria-hidden>👋</span></h1><p className="lead">{events.length ? t("Què vols fer?") : t("Comencem?")}</p></section>
+    {passwordChanged && <NoticeDialog title={t("Contrasenya canviada")} message={t("Ja has entrat amb la contrasenya nova.")} />}
     {deleted && <NoticeDialog title={t("S’ha eliminat l’esdeveniment.")} message={t("Les reserves d’aquest esdeveniment s’han esborrat. Els regals continuen als desitjos de cadascú.")} />}
 
     {/* Events come first: that is where the family is and where your list for each occasion lives */}

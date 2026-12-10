@@ -167,3 +167,11 @@ h3 { font-size:16px; margin-bottom:7px; }
   .wish-name { font-size:19px; }
 }
 .wish-add-form .inline-form { margin-top:0; }
+
+/* Text links inside forms (forgot password, back) */
+.form-stack > .text-button, .form-stack > form > .text-button { justify-self:start; width:fit-content; }
+.auth-forgot { justify-self:end !important; margin-top:-6px; }
+
+/* "Jo també el vull" on someone else's gift */
+.copy-gift { display:flex; justify-content:flex-end; margin-top:6px; }
+.copy-gift .text-button { display:inline-flex; align-items:center; gap:6px; min-height:40px; }
